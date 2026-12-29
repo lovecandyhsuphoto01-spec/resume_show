@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>個人履歷</title>
+<style>
+:root{--c:#2563eb;--bg:#f3f4f6;--t:#1f2937}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--t);line-height:1.7}
+.bar{position:sticky;top:0;z-index:10;background:#111827;color:#fff;padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar b{margin-right:auto}.adm{display:none}body.admin .adm{display:inline-block}
+button,.btn{background:var(--c);color:#fff;border:0;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:14px}
+button.gray,.btn.gray{background:#4b5563}
+main{max-width:900px;margin:24px auto;padding:0 16px}
+header.hero{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border-radius:14px;padding:32px;display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.avatar{width:160px;height:160px;border-radius:50%;object-fit:cover;background:#ffffff40;border:4px solid #fff;flex:none}
+.hero h1{margin:0;font-size:34px}.hero p{margin:4px 0}
+section{background:#fff;border-radius:14px;padding:24px 28px;margin-top:20px;box-shadow:0 1px 4px #0001}
+h2{margin:0 0 10px;color:var(--c);border-bottom:2px solid #e5e7eb;padding-bottom:6px}
+.item{border-left:3px solid var(--c);padding-left:14px;margin:14px 0;position:relative}
+.item h3{margin:0}.item small{color:#6b7280}.item p{margin:4px 0}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{background:#dbeafe;color:#1e40af;border-radius:99px;padding:2px 14px;position:relative}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card{border-radius:10px;overflow:hidden;background:#f9fafb;border:1px solid #e5e7eb;position:relative}
+.card img{width:100%;height:150px;object-fit:cover;display:block;cursor:zoom-in}
+.card div{padding:8px 10px;font-size:14px}
+.x{position:absolute;top:4px;right:4px;background:#dc2626;color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;text-align:center;cursor:pointer;font-size:13px;display:none}
+.tag .x{top:-6px;right:-6px}
+.edit .x{display:block}
+.add{display:none;margin-top:8px}.edit .add{display:inline-block}
+.edit [contenteditable]{outline:1px dashed #93c5fd;background:#eff6ff55;border-radius:3px;min-height:1em}
+.edit .hero [contenteditable]{background:#ffffff22}
+.edit .hero label{cursor:pointer}
+#lb{position:fixed;inset:0;background:#000d;display:none;align-items:center;justify-content:center;z-index:99}
+#lb img{max-width:92%;max-height:92%}
+@media print{.bar,.add,.x{display:none!important}body{background:#fff}section{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>📄 我的履歷</b>
+  <button id="tog" class="adm">✏️ 編輯模式</button>
+    <button class="gray adm" id="exp" title="下載 data.json，放到網站同資料夾即可發布">匯出 data.json（發布用）</button>
+    <label class="btn gray adm">匯入 data.json<input type="file" id="imp" accept=".json" hidden></label>
+  <button class="gray" onclick="print()">列印 / 存 PDF</button>
+</div>
+<main id="root">
+  <header class="hero">
+    <label title="編輯模式下點擊更換照片">
+      <img class="avatar" id="avatar" alt="大頭照" src="">
+      <input type="file" id="avIn" accept="image/*" hidden>
+    </label>
+    <div>
+      <h1 contenteditable data-k="name">你的姓名</h1>
+      <p contenteditable data-k="title">職稱 / 一句話介紹</p>
+      <p contenteditable data-k="contact">📧 email@example.com ｜ 📱 0900-000-000 ｜ 📍 台北</p>
+    </div>
+  </header>
+
+  <section><h2>關於我</h2>
+    <div contenteditable data-k="about">在這裡撰寫你的自我介紹、專長與職涯目標。</div></section>
+
+  <section><h2>工作經歷</h2><div id="exp-list"></div>
+    <button class="add" onclick="addItem('exp')">＋ 新增經歷</button></section>
+
+  <section><h2>學歷</h2><div id="edu-list"></div>
+    <button class="add" onclick="addItem('edu')">＋ 新增學歷</button></section>
+
+  <section><h2>技能</h2><div class="tags" id="skills"></div>
+    <button class="add" onclick="addSkill()">＋ 新增技能</button></section>
+
+  <section><h2>作品展示</h2><div class="gallery" id="gallery"></div>
+    <label class="btn add">＋ 上傳圖片<input type="file" id="gIn" accept="image/*" multiple hidden></label></section>
+</main>
+<div id="lb"><img alt=""></div>
+
+<script>
+const KEY='resume_v1', $=s=>document.querySelector(s);
+const PASS='change-me'; // 管理密碼，請自行修改
+const isAdmin=location.hash==='#admin'&&prompt('請輸入管理密碼')===PASS;
+if(isAdmin)document.body.classList.add('admin');
+let D={
+  text:{},avatar:'',
+  exp:[{t:'職位名稱 @ 公司',d:'2022 – 至今',b:'描述你的工作內容與成果。'}],
+  edu:[{t:'學校 / 科系',d:'2018 – 2022',b:'學位、重要成就。'}],
+  skills:['JavaScript','溝通協調','專案管理'],gallery:[]};
+const editing=()=>$('#root').classList.contains('edit');
+
+function save(){
+  if(!isAdmin)return;
+  document.querySelectorAll('[data-k]').forEach(e=>D.text[e.dataset.k]=e.innerHTML);
+  ['exp','edu'].forEach(k=>D[k]=[...$('#'+k+'-list').children].map(e=>({
+    t:e.querySelector('h3').innerHTML,d:e.querySelector('small').innerHTML,b:e.querySelector('p').innerHTML})));
+  D.skills=[...$('#skills').children].map(e=>e.firstChild.textContent.trim()).filter(Boolean);
+  D.gallery=[...$('#gallery').children].map(e=>({src:e.querySelector('img').src,cap:e.querySelector('div').innerHTML}));
+  try{localStorage.setItem(KEY,JSON.stringify(D))}
+  catch{alert('儲存空間已滿，請刪除部分圖片或先匯出備份。')}
+}
+const itemHTML=i=>`<div class="item"><span class="x" onclick="this.parentNode.remove();save()">✕</span><h3 contenteditable>${i.t}</h3><small contenteditable>${i.d}</small><p contenteditable>${i.b}</p></div>`;
+const skillHTML=s=>`<span class="tag"><span contenteditable>${s}</span><span class="x" onclick="this.parentNode.remove();save()">✕</span></span>`;
+const cardHTML=g=>`<div class="card"><span class="x" onclick="this.parentNode.remove();save()">✕</span><img src="${g.src}" alt=""><div contenteditable>${g.cap}</div></div>`;
+function addItem(k){$('#'+k+'-list').insertAdjacentHTML('beforeend',itemHTML({t:'標題',d:'期間',b:'說明'}));setEdit(true);save()}
+function addSkill(){$('#skills').insertAdjacentHTML('beforeend',skillHTML('新技能'));setEdit(true);save()}
+
+function render(){
+  document.querySelectorAll('[data-k]').forEach(e=>{if(D.text[e.dataset.k])e.innerHTML=D.text[e.dataset.k]});
+  $('#avatar').src=D.avatar||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect fill="#c7d2fe" width="160" height="160"/><text x="80" y="105" font-size="70" text-anchor="middle">👤</text></svg>');
+  $('#exp-list').innerHTML=D.exp.map(itemHTML).join('');
+  $('#edu-list').innerHTML=D.edu.map(itemHTML).join('');
+  $('#skills').innerHTML=D.skills.map(skillHTML).join('');
+  $('#gallery').innerHTML=D.gallery.map(cardHTML).join('');
+  setEdit(false);
+}
+function setEdit(on){
+  $('#root').classList.toggle('edit',on);
+  document.querySelectorAll('[contenteditable]').forEach(e=>e.contentEditable=on);
+  $('#tog').textContent=on?'💾 儲存並完成':'✏️ 編輯模式';
+}
+// 壓縮圖片再轉 base64，避免超出 localStorage 容量
+const readImg=(file,max)=>new Promise(res=>{
+  const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+    const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    res(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(file)});
+
+$('#tog').onclick=()=>{const on=!editing();if(!on)save();setEdit(on)};
+$('.hero label').onclick=e=>{if(!editing())e.preventDefault()};
+$('#avIn').onchange=async e=>{if(e.target.files[0]){D.avatar=await readImg(e.target.files[0],400);$('#avatar').src=D.avatar;save()}};
+$('#gIn').onchange=async e=>{for(const f of e.target.files)
+  $('#gallery').insertAdjacentHTML('beforeend',cardHTML({src:await readImg(f,1000),cap:'圖片說明'}));
+  e.target.value='';setEdit(true);save()};
+$('#gallery').onclick=e=>{if(e.target.tagName==='IMG'&&!editing()){$('#lb img').src=e.target.src;$('#lb').style.display='flex'}};
+$('#lb').onclick=()=>$('#lb').style.display='none';
+document.addEventListener('input',()=>{clearTimeout(window._t);window._t=setTimeout(save,600)});
+$('#exp').onclick=()=>{save();const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='data.json';a.click()};
+$('#imp').onchange=e=>{const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);localStorage.setItem(KEY,r.result);render()}catch{alert('檔案格式錯誤')}};r.readAsText(e.target.files[0])};
+(async()=>{
+  const local=isAdmin&&localStorage.getItem(KEY);
+  if(local)D=JSON.parse(local);
+  else try{const r=await fetch('data.json',{cache:'no-cache'});if(r.ok)D=await r.json()}catch{}
+  render();
+})();
+</script>
+</body>
+</html>
