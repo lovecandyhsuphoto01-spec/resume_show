@@ -42,8 +42,8 @@ h2{margin:0 0 10px;color:var(--c);border-bottom:2px solid #e5e7eb;padding-bottom
 <div class="bar">
   <b>📄 我的履歷</b>
   <button id="tog" class="adm">✏️ 編輯模式</button>
-    <button class="gray adm" id="exp" title="下載 data.json，放到網站同資料夾即可發布">匯出 data.json（發布用）</button>
-    <label class="btn gray adm">匯入 data.json<input type="file" id="imp" accept=".json" hidden></label>
+    <button class="gray adm" id="exp"     title="下載 data.js，放到網站同資料夾即可發布">匯出 data.js（發布用）</button>
+    <label class="btn gray adm">匯入 data.js<input type="file" id="imp" accept=".js,.json" hidden></label>
   <button class="gray" onclick="print()">列印 / 存 PDF</button>
 </div>
 <main id="root">
@@ -75,6 +75,7 @@ h2{margin:0 0 10px;color:var(--c);border-bottom:2px solid #e5e7eb;padding-bottom
     <label class="btn add">＋ 上傳圖片<input type="file" id="gIn" accept="image/*" multiple hidden></label></section>
 </main>
 <div id="lb"><img alt=""></div>
+<script src="data.json"></script>
 
 <script>
 const KEY='resume_v1', $=s=>document.querySelector(s);
@@ -135,12 +136,12 @@ $('#gallery').onclick=e=>{if(e.target.tagName==='IMG'&&!editing()){$('#lb img').
 $('#lb').onclick=()=>$('#lb').style.display='none';
 document.addEventListener('input',()=>{clearTimeout(window._t);window._t=setTimeout(save,600)});
 $('#exp').onclick=()=>{save();const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='data.json';a.click()};
-$('#imp').onchange=e=>{const r=new FileReader();r.onload=()=>{try{D=JSON.parse(r.result);localStorage.setItem(KEY,r.result);render()}catch{alert('檔案格式錯誤')}};r.readAsText(e.target.files[0])};
+  a.href=URL.createObjectURL(new Blob(['window.RESUME_DATA='+JSON.stringify(D)+';'],{type:'text/javascript'}));a.download='data.js';a.click()};
+$('#imp').onchange=e=>{const r=new FileReader();r.onload=()=>{try{const t=r.result.replace(/^\s*window\.RESUME_DATA\s*=\s*/,'').replace(/;\s*$/,'');D=JSON.parse(t);localStorage.setItem(KEY,t);render()}catch{alert('檔案格式錯誤')}};r.readAsText(e.target.files[0])};
 (async()=>{
   const local=isAdmin&&localStorage.getItem(KEY);
   if(local)D=JSON.parse(local);
-  else try{const r=await fetch('data.json',{cache:'no-cache'});if(r.ok)D=await r.json()}catch{}
+  else if(window.RESUME_DATA)D=window.RESUME_DATA;
   render();
 })();
 </script>
